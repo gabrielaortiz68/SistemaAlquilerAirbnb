@@ -10,6 +10,10 @@ import java.awt.*;
 import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.*;
+import java.util.Date;
+import java.util.Calendar;
+import java.time.LocalDate;
+import java.time.ZoneId;
 /**
  *
  * @author Cristhian Navarro
@@ -22,7 +26,8 @@ public class PanelReservas extends JPanel {
 
     private final JComboBox<Huesped> cmbHuespedes;
     private final JComboBox<Propiedad> cmbPropiedades;
-    private final JSpinner spnNoches;
+    private final JSpinner spnFechaEntrada;
+private final JSpinner spnFechaSalida;
     private final DefaultListModel<Reserva> modeloListaReservas;
     private final JList<Reserva> listaReservas;
     private final JProgressBar barraLimpieza;
@@ -62,7 +67,8 @@ public class PanelReservas extends JPanel {
 
         cmbHuespedes = new JComboBox<>();
         cmbPropiedades = new JComboBox<>();
-        spnNoches = new JSpinner(new SpinnerNumberModel(1, 1, 60, 1));
+       spnFechaEntrada = crearSelectorFecha();
+spnFechaSalida = crearSelectorFecha();
         lblEstadoPropiedad = new JLabel("Estado: -");
         lblEstadoPropiedad.setFont(new Font("SansSerif", Font.BOLD, 12));
 
@@ -70,7 +76,8 @@ public class PanelReservas extends JPanel {
 
         panelForm.add(crearFila("Huésped:", cmbHuespedes));
         panelForm.add(crearFila("Propiedad:", cmbPropiedades));
-        panelForm.add(crearFila("Noches:", spnNoches));
+       panelForm.add(crearFila("Fecha de entrada:", spnFechaEntrada));
+panelForm.add(crearFila("Fecha de salida:", spnFechaSalida));
 
         JPanel filaEstado = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 6));
         filaEstado.setOpaque(false);
@@ -132,11 +139,17 @@ public class PanelReservas extends JPanel {
         fila.setOpaque(false);
         fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         JLabel lbl = new JLabel(etiqueta);
-        lbl.setPreferredSize(new Dimension(95, 24));
+        lbl.setPreferredSize(new Dimension(135, 24));
         fila.add(lbl, BorderLayout.WEST);
         fila.add(componente, BorderLayout.CENTER);
         return fila;
     }
+    private JSpinner crearSelectorFecha() {
+    SpinnerDateModel modelo = new SpinnerDateModel();
+    JSpinner selector = new JSpinner(modelo);
+    selector.setEditor(new JSpinner.DateEditor(selector, "dd/MM/yyyy"));
+    return selector;
+}
 
     public void refrescarDatos() {
        Huesped seleccionadoHuesped = (Huesped) cmbHuespedes.getSelectedItem();
@@ -195,39 +208,54 @@ public class PanelReservas extends JPanel {
     }
 
     private void crearReserva() {
-        Huesped huesped = (Huesped) cmbHuespedes.getSelectedItem();
-        Propiedad propiedad = (Propiedad) cmbPropiedades.getSelectedItem();
-        int noches = (Integer) spnNoches.getValue();
+    Huesped huesped = (Huesped) cmbHuespedes.getSelectedItem();
+    Propiedad propiedad = (Propiedad) cmbPropiedades.getSelectedItem();
 
-        List<ServicioExtra> extras = (panelCliente != null)
-                ? panelCliente.getExtrasSeleccionados()
-                : java.util.Collections.emptyList();
-        double cargoMascota = (panelCliente != null)
-                ? panelCliente.getCargoMascota()
-                : 0.0;
+    Date fechaEntradaDate = (Date) spnFechaEntrada.getValue();
+    Date fechaSalidaDate = (Date) spnFechaSalida.getValue();
 
-        try {
-            Reserva reserva = controlador.crearReserva(huesped, propiedad, noches, extras, cargoMascota);
-            refrescarDatos();
-            listaReservas.setSelectedValue(reserva, true);
+    LocalDate fechaEntrada = fechaEntradaDate.toInstant()
+            .atZone(ZoneId.systemDefault()).toLocalDate();
 
-            if (onReservaCreada != null) {
-                onReservaCreada.accept(reserva);
-            }
-            if (onEstadoCambiado != null) {
-                onEstadoCambiado.run();
-            }
+    LocalDate fechaSalida = fechaSalidaDate.toInstant()
+            .atZone(ZoneId.systemDefault()).toLocalDate();
 
-            JOptionPane.showMessageDialog(this,
-                    "Reserva " + reserva.getIdReserva() + " creada con éxito.",
-                    "Reserva Confirmada", JOptionPane.INFORMATION_MESSAGE);
-        } catch (AlquilerException ex) {
-            JOptionPane.showMessageDialog(this,
-                    ex.getMessage(),
-                    "No se pudo reservar (" + ex.getEstadoActual() + ")",
-                    JOptionPane.WARNING_MESSAGE);
+    List<ServicioExtra> extras = (panelCliente != null)
+            ? panelCliente.getExtrasSeleccionados()
+            : java.util.Collections.emptyList();
+
+    double cargoMascota = (panelCliente != null)
+            ? panelCliente.getCargoMascota()
+            : 0.0;
+
+    try {
+        Reserva reserva = controlador.crearReserva(
+                huesped, propiedad, fechaEntrada, fechaSalida,
+                extras, cargoMascota
+        );
+
+        refrescarDatos();
+        listaReservas.setSelectedValue(reserva, true);
+
+        if (onReservaCreada != null) {
+            onReservaCreada.accept(reserva);
         }
+
+        if (onEstadoCambiado != null) {
+            onEstadoCambiado.run();
+        }
+
+        JOptionPane.showMessageDialog(this,
+                "Reserva " + reserva.getIdReserva() + " creada con éxito.",
+                "Reserva Confirmada", JOptionPane.INFORMATION_MESSAGE);
+
+    } catch (AlquilerException ex) {
+        JOptionPane.showMessageDialog(this,
+                ex.getMessage(),
+                "No se pudo reservar (" + ex.getEstadoActual() + ")",
+                JOptionPane.WARNING_MESSAGE);
     }
+}
 
     private void ejecutarCheckOut() {
         Reserva seleccionada = listaReservas.getSelectedValue();

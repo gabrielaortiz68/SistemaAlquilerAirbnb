@@ -10,6 +10,8 @@ import com.mycompany.sistemaalquilerairbnb.modelo.*;
 import com.mycompany.sistemaalquilerairbnb.repositorio.RepositorioGenerico;
 import java.util.*;
 import javax.swing.JProgressBar;
+import java.time.LocalDate;
+
 
 /**
  *
@@ -63,48 +65,69 @@ public class AirbnbControlador {
         return repoLiquidaciones.listarTodos();
     }
 
-    public Reserva crearReserva(Huesped huesped, Propiedad propiedad, int noches,List<ServicioExtra> extras, double cargoMascota)
-            throws AlquilerException {
+    public Reserva crearReserva(Huesped huesped, Propiedad propiedad,
+        int noches, List<ServicioExtra> extras, double cargoMascota)
+        throws AlquilerException {
 
-        if (huesped == null) {
-            throw new AlquilerException("Debe seleccionar o registrar un huésped antes de reservar.", "SIN_HUESPED");
-        }
-        if (propiedad == null) {
-            throw new AlquilerException("Debe seleccionar una propiedad para continuar.", "SIN_PROPIEDAD");
-        }
-        if (noches <= 0) {
-            throw new AlquilerException("El número de noches debe ser mayor a 0.", propiedad.getEstado());
-        }
+    LocalDate entrada = LocalDate.now();
+    LocalDate salida = entrada.plusDays(noches);
 
-        String estadoActual = propiedad.getEstado();
-        if (!"Disponible".equalsIgnoreCase(estadoActual)) {
-            throw new AlquilerException(
-                    "La propiedad '" + propiedad.getNombre() + "' no está disponible (Estado: " + estadoActual + ").",
-                    estadoActual
-            );
-        }
+    return crearReserva(huesped, propiedad, entrada, salida,
+            extras, cargoMascota);
+}
 
-        String idReserva = "RES-" + String.format("%03d", contadorReservas++);
-        Reserva reserva = new Reserva(idReserva, huesped, propiedad, noches);
+public Reserva crearReserva(Huesped huesped, Propiedad propiedad,
+        LocalDate fechaEntrada, LocalDate fechaSalida,
+        List<ServicioExtra> extras, double cargoMascota)
+        throws AlquilerException {
 
-        if (huesped.isLlevaMascota() && cargoMascota > 0) {
-            reserva.agregarExtra(new ServicioExtra("Cargo por Mascota", cargoMascota));
-        }
+    if (huesped == null) {
+        throw new AlquilerException("Debe seleccionar o registrar un huésped antes de reservar.", "SIN_HUESPED");
+    }
 
-        if (extras != null) {
-            for (ServicioExtra extra : extras) {
-                if (extra != null) {
-                    reserva.agregarExtra(extra);
-                }
+    if (propiedad == null) {
+        throw new AlquilerException("Debe seleccionar una propiedad para continuar.", "SIN_PROPIEDAD");
+    }
+
+    if (fechaEntrada == null || fechaSalida == null
+            || !fechaSalida.isAfter(fechaEntrada)) {
+        throw new AlquilerException("La fecha de salida debe ser posterior a la fecha de entrada.", propiedad.getEstado());
+    }
+
+    String estadoActual = propiedad.getEstado();
+
+    if (!"Disponible".equalsIgnoreCase(estadoActual)) {
+        throw new AlquilerException(
+                "La propiedad '" + propiedad.getNombre()
+                + "' no está disponible (Estado: " + estadoActual + ").",
+                estadoActual
+        );
+    }
+
+    String idReserva = "RES-" + String.format("%03d", contadorReservas++);
+
+    Reserva reserva = new Reserva(
+            idReserva, huesped, propiedad, fechaEntrada, fechaSalida
+    );
+
+    if (huesped.isLlevaMascota() && cargoMascota > 0) {
+        reserva.agregarExtra(new ServicioExtra("Cargo por Mascota", cargoMascota));
+    }
+
+    if (extras != null) {
+        for (ServicioExtra extra : extras) {
+            if (extra != null) {
+                reserva.agregarExtra(extra);
             }
         }
-
-        propiedad.setEstado("Ocupado");
-        propiedad.registrarSolicitud();
-        repoReservas.agregar(reserva);
-
-        return reserva;
     }
+
+    propiedad.setEstado("Ocupado");
+    propiedad.registrarSolicitud();
+    repoReservas.agregar(reserva);
+
+    return reserva;
+}
 
     public Liquidacion generarLiquidacion(Reserva reserva, String metodoPago) throws AlquilerException {
         if (reserva == null) {

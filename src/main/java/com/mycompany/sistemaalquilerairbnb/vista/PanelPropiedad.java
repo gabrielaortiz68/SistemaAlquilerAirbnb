@@ -164,32 +164,39 @@ public class PanelPropiedad extends JPanel{
 
     private void cargarPropiedades() {
 
-        List<Propiedad> propiedades = repositorio.listarTodos();
+    List<Propiedad> propiedades = repositorio.listarTodos();
 
-        panelCasas.removeAll();
+    panelCasas.removeAll();
 
-        for (Propiedad propiedad : propiedades) {
+    for (Propiedad propiedad : propiedades) {
 
-            JButton btnCasa = new JButton(
-                    "<html><center>🏠<br>"
-                    + propiedad.getNombre()
-                    + "<br>" + propiedad.getEstado()
-                    + "</center></html>"
-            );
+        JButton btnCasa = new JButton(
+                "<html><center>"
+                + "🏠<br>"
+                + propiedad.getNombre()
+                + "<br>"
+                + "<br><nobr>" + propiedad.getEstado() + "</nobr>"
+                + "&nbsp;&nbsp;&nbsp;&nbsp;</center></html>"
+        );
 
-            btnCasa.setFont(new Font("SansSerif", Font.BOLD, 15));
-            btnCasa.setBackground(Estilo.TARJETA_BLANCA);
-            btnCasa.setFocusPainted(false);
+        btnCasa.setFont(new Font("SansSerif", Font.BOLD, 15));
+        btnCasa.setBackground(Estilo.TARJETA_BLANCA);
+        btnCasa.setFocusPainted(false);
 
-            btnCasa.addActionListener(e ->
-                    seleccionarPropiedad(propiedad));
+        // Evitar que el texto se comprima demasiado
+        btnCasa.setHorizontalAlignment(SwingConstants.CENTER);
+        btnCasa.setVerticalAlignment(SwingConstants.CENTER);
+        btnCasa.setMargin(new Insets(10, 10, 10, 10));
 
-            panelCasas.add(btnCasa);
-        }
+        btnCasa.addActionListener(e ->
+                seleccionarPropiedad(propiedad));
 
-        panelCasas.revalidate();
-        panelCasas.repaint();
+        panelCasas.add(btnCasa);
     }
+
+    panelCasas.revalidate();
+    panelCasas.repaint();
+}
 
     private void seleccionarPropiedad(Propiedad propiedad) {
 
